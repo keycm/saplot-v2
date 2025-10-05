@@ -1,3 +1,4 @@
+<?php session_start(); ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;900&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-  </head>
+</head>
 <body>
   <header class="navbar">
     <div class="logo">
@@ -29,7 +30,11 @@
       <a href="cart.php" class="icon-btn">
         <img src="assets/shopping-cart 1.png" alt="Cart" id="cartBtn">
       </a>
-      <a href="login.php" class="login-btn">Log In / Sign Up</a>
+      <?php if (isset($_SESSION['user_id'])): ?>
+        <a href="logout.php" class="login-btn">Log Out</a>
+      <?php else: ?>
+        <button id="loginModalBtn" class="login-btn">Log In / Sign Up</button>
+      <?php endif; ?>
     </div>
   </header>
 
@@ -258,8 +263,27 @@
     </div>
 </footer>
 
+  <div id="loginModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn">&times;</span>
+      <h2>Login to Saplot</h2>
+      <form id="loginFormModal" method="POST">
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <div class="options">
+          <label><input type="checkbox" name="remember"> Remember me</label>
+          <a href="#">Forgot Password?</a>
+        </div>
+        <button type="submit" name="login">Login</button>
+        <p class="register">Don't you have an account? <a href="register.php">Register</a></p>
+      </form>
+      <div id="modal-error" style="display:none; color:red; margin-top:10px;"></div>
+    </div>
+  </div>
+
 <script>
     document.addEventListener("DOMContentLoaded", function() {
+        // New Arrivals Slider
         const sliderWrapper = document.querySelector('.slider-wrapper');
         const scrollLeftBtn = document.getElementById('scroll-left');
         const scrollRightBtn = document.getElementById('scroll-right');
@@ -296,6 +320,53 @@
         sliderWrapper.addEventListener('mouseleave', startAutoScroll);
 
         startAutoScroll();
+
+        // Modal functionality
+        const modal = document.getElementById("loginModal");
+        const btn = document.getElementById("loginModalBtn");
+        const span = document.getElementsByClassName("close-btn")[0];
+
+        if (btn) {
+            btn.onclick = function() {
+                modal.style.display = "block";
+            }
+        }
+
+        span.onclick = function() {
+            modal.style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+        
+        // Handle Login Form Submission
+        document.getElementById('loginFormModal').addEventListener('submit', function(event) {
+            event.preventDefault(); 
+            const formData = new FormData(this);
+            const errorDiv = document.getElementById('modal-error');
+            
+            fetch('login.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    errorDiv.textContent = data.message;
+                    errorDiv.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                errorDiv.textContent = 'An unexpected error occurred. Please try again.';
+                errorDiv.style.display = 'block';
+            });
+        });
     });
 </script>
 
